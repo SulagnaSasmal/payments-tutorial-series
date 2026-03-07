@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Sandbox Testing — Developer Tutorial Series</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">Payments<span>·</span>Dev</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Tutorials</a>
+      <a href="tutorial-ach-transfer.html" class="nav-link">ACH Transfer</a>
+      <a href="tutorial-webhooks.html" class="nav-link">Webhooks</a>
+      <a href="tutorial-sandbox.html" class="nav-link active">Sandbox</a>
+      <a href="tutorial-auth.html" class="nav-link">Auth</a>
+    </div>
+  </div>
+</nav>
+
+<div class="tutorial-body">
+  <div class="breadcrumb">
+    <a href="index.html">Tutorials</a>
+    <span class="breadcrumb-sep">›</span>
+    <span>Sandbox Testing</span>
+  </div>
+
+  <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+    <span class="badge badge-amber">Beginner</span>
+    <span class="badge badge-gray">20 min</span>
+  </div>
+  <h1 style="font-family:var(--font-display);font-size:2rem;font-weight:800;color:var(--text);letter-spacing:-0.025em;line-height:1.15;margin-bottom:0.75rem;">Master Sandbox Testing with Return Codes</h1>
+  <p style="font-size:1rem;color:var(--text-3);margin-bottom:2rem;">Use the sandbox to test every error path in your integration before touching real money. This is how senior payment engineers build reliability.</p>
+
+  <!-- SANDBOX VS PRODUCTION -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div><div class="step-title">Sandbox vs. Production — Key Differences</div></div>
+    </div>
+    <div class="step-content">
+      <table class="status-table">
+        <thead><tr><th>Feature</th><th>Sandbox</th><th>Production</th></tr></thead>
+        <tbody>
+          <tr><td>Real money movement</td><td style="color:var(--teal);">Never — simulated only</td><td style="color:var(--red);">Yes — real funds</td></tr>
+          <tr><td>API keys prefix</td><td><code>sk_test_</code> / <code>pk_test_</code></td><td><code>sk_live_</code> / <code>pk_live_</code></td></tr>
+          <tr><td>Settlement timing</td><td>Configurable (instant / T+1)</td><td>NACHA schedule (T+1 batch)</td></tr>
+          <tr><td>Return code triggers</td><td>Via special account numbers</td><td>Actual RDFI responses</td></tr>
+          <tr><td>Data isolation</td><td>Completely separate</td><td>Production data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RETURN CODE REFERENCE -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div><div class="step-title">Complete Return Code Trigger Reference</div></div>
+    </div>
+    <div class="step-content">
+      <p>Create a bank account with these specific account numbers to trigger the corresponding ACH return code during transfer processing.</p>
+      <table class="return-code-table">
+        <thead><tr><th>Account Number</th><th>Return Code</th><th>Reason</th><th>Common Cause</th></tr></thead>
+        <tbody>
+          <tr><td><code>000000000001</code></td><td><span class="rc-code">R01</span></td><td>Insufficient Funds</td><td>Customer has less money than transfer amount</td></tr>
+          <tr><td><code>000000000002</code></td><td><span class="rc-code">R02</span></td><td>Bank Account Closed</td><td>Account exists but has been closed</td></tr>
+          <tr><td><code>000000000003</code></td><td><span class="rc-code">R03</span></td><td>No Account/Cannot Locate</td><td>Routing+account number mismatch</td></tr>
+          <tr><td><code>000000000004</code></td><td><span class="rc-code">R04</span></td><td>Invalid Account Number</td><td>Account number fails check digit validation</td></tr>
+          <tr><td><code>000000000007</code></td><td><span class="rc-code">R07</span></td><td>Authorization Revoked</td><td>Customer canceled their debit authorization</td></tr>
+          <tr><td><code>000000000008</code></td><td><span class="rc-code">R08</span></td><td>Payment Stopped</td><td>Customer placed a stop payment at their bank</td></tr>
+          <tr><td><code>000000000010</code></td><td><span class="rc-code">R10</span></td><td>Customer Advises Not Authorized</td><td>Customer disputes the debit entirely</td></tr>
+          <tr><td><code>000000000016</code></td><td><span class="rc-code">R16</span></td><td>Account Frozen</td><td>Account frozen due to legal order or bank decision</td></tr>
+          <tr><td><code>000000000029</code></td><td><span class="rc-code">R29</span></td><td>Corporate Customer Advises Not Authorized</td><td>Business disputes the CCD debit</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-tip">
+        <div class="callout-title">Coverage priority</div>
+        <p>At minimum, your test suite should cover <strong>R01</strong> (retry logic), <strong>R02</strong> (account off-board flow), <strong>R03</strong> (account verification failure), and <strong>R10</strong> (dispute/chargeback flow). These four codes cover ~90% of production returns.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEST PATTERNS -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div><div class="step-title">Build a Return Code Test Suite</div></div>
+    </div>
+    <div class="step-content">
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt">// test/return-codes.test.js</span>
+<span class="kw">const</span> <span class="var">client</span> = <span class="kw">require</span>(<span class="str">'./client'</span>);
+<span class="kw">const</span> { <span class="var">expect</span> } = <span class="kw">require</span>(<span class="str">'chai'</span>);
+
+<span class="kw">const</span> <span class="var">RETURN_CODE_TRIGGERS</span> = {
+  R01: <span class="str">'000000000001'</span>,
+  R02: <span class="str">'000000000002'</span>,
+  R03: <span class="str">'000000000003'</span>,
+  R10: <span class="str">'000000000010'</span>
+};
+
+<span class="kw">for</span> (<span class="kw">const</span> [code, accountNumber] <span class="kw">of</span> Object.<span class="fn">entries</span>(RETURN_CODE_TRIGGERS)) {
+  <span class="fn">it</span>(<span class="str">`should handle return code ${code}`</span>, <span class="kw">async</span> () => {
+    <span class="kw">const</span> <span class="var">account</span> = <span class="kw">await</span> client.bankAccounts.<span class="fn">create</span>({
+      account_type: <span class="str">'checking'</span>,
+      routing_number: <span class="str">'021000021'</span>,
+      account_number: accountNumber,
+      owner: { name: <span class="str">'Test User'</span>, email: <span class="str">'test@example.com'</span> }
+    });
+
+    <span class="kw">const</span> <span class="var">transfer</span> = <span class="kw">await</span> client.transfers.<span class="fn">create</span>({
+      amount: <span class="num">1000</span>, currency: <span class="str">'USD'</span>, direction: <span class="str">'debit'</span>,
+      source: account.id
+    });
+
+    <span class="cmt">// In sandbox, transfer returns immediately with return_code</span>
+    <span class="fn">expect</span>(transfer.status).<span class="fn">to</span>.<span class="fn">equal</span>(<span class="str">'returned'</span>);
+    <span class="fn">expect</span>(transfer.return_code).<span class="fn">to</span>.<span class="fn">equal</span>(code);
+  });
+}</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># test_return_codes.py</span>
+<span class="kw">import</span> pytest
+<span class="kw">from</span> client <span class="kw">import</span> client
+
+RETURN_CODE_TRIGGERS = {
+    <span class="str">"R01"</span>: <span class="str">"000000000001"</span>,
+    <span class="str">"R02"</span>: <span class="str">"000000000002"</span>,
+    <span class="str">"R03"</span>: <span class="str">"000000000003"</span>,
+    <span class="str">"R10"</span>: <span class="str">"000000000010"</span>,
+}
+
+@pytest.<span class="fn">mark</span>.<span class="fn">parametrize</span>(<span class="str">"code,account_num"</span>, RETURN_CODE_TRIGGERS.items())
+<span class="kw">def</span> <span class="fn">test_return_code</span>(code, account_num):
+    account = client.bank_accounts.<span class="fn">create</span>(
+        account_type=<span class="str">"checking"</span>,
+        routing_number=<span class="str">"021000021"</span>,
+        account_number=account_num,
+        owner={<span class="str">"name"</span>: <span class="str">"Test"</span>, <span class="str">"email"</span>: <span class="str">"t@test.com"</span>}
+    )
+    transfer = client.transfers.<span class="fn">create</span>(
+        amount=<span class="num">1000</span>, currency=<span class="str">"USD"</span>,
+        direction=<span class="str">"debit"</span>, source=account[<span class="str">"id"</span>]
+    )
+    <span class="kw">assert</span> transfer[<span class="str">"status"</span>]      == <span class="str">"returned"</span>
+    <span class="kw">assert</span> transfer[<span class="str">"return_code"</span>] == code</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="next-steps">
+    <div class="next-steps-title">Next Steps</div>
+    <div class="next-steps-grid">
+      <a href="tutorial-webhooks.html" class="next-steps-link">← Webhooks</a>
+      <a href="tutorial-auth.html" class="next-steps-link">→ Authentication</a>
+      <a href="tutorial-ach-transfer.html" class="next-steps-link">← ACH Transfer</a>
+      <a href="index.html" class="next-steps-link">← All Tutorials</a>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div><div class="footer-brand">Payments<span>·</span>Dev</div></div>
+    <div>
+      <div class="footer-col-title">Tutorials</div>
+      <ul class="footer-links">
+        <li><a href="tutorial-ach-transfer.html">ACH Transfer</a></li>
+        <li><a href="tutorial-webhooks.html">Webhooks</a></li>
+        <li><a href="tutorial-auth.html">Authentication</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Portfolio</div>
+      <ul class="footer-links">
+        <li><a href="https://sulagnasasmal.github.io/doc-portal/">Doc-Portal ↗</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom"><span class="footer-copy">© 2025 Payments Dev Tutorials — Portfolio project by Sulagna Sasmal</span></div>
+</footer>
+
+<script src="assets/js/code-tabs.js"></script>
+</body>
+</html>

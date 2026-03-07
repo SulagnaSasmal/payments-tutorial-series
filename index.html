@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Developer Tutorial Series: Payments Integration — hands-on tutorials covering ACH transfers, webhooks, sandbox testing, and API authentication.">
+<title>Payments Integration Tutorials — Developer Tutorial Series</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">Payments<span>·</span>Dev</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link active">Tutorials</a>
+      <a href="tutorial-ach-transfer.html" class="nav-link">ACH Transfer</a>
+      <a href="tutorial-webhooks.html" class="nav-link">Webhooks</a>
+      <a href="tutorial-sandbox.html" class="nav-link">Sandbox</a>
+      <a href="tutorial-auth.html" class="nav-link">Auth</a>
+    </div>
+    <div class="nav-actions">
+      <a href="tutorial-ach-transfer.html" class="btn btn-amber btn-sm">Start Tutorial →</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section style="padding:4.5rem 0 3.5rem;background:linear-gradient(160deg,var(--amber-bg) 0%,var(--bg) 55%);border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div style="max-width:620px;">
+      <p class="section-label">Developer Tutorials · Payments Integration</p>
+      <h1 style="font-family:var(--font-display);font-size:clamp(1.9rem,4vw,2.75rem);font-weight:800;color:var(--text);letter-spacing:-0.025em;line-height:1.1;margin-bottom:1rem;">Learn Payments API Integration. Build Real Things.</h1>
+      <p style="font-size:1rem;color:var(--text-2);line-height:1.85;margin-bottom:2rem;">No theory, no fluff. These tutorials take you from an empty editor to a working integration — with copy-paste code in Node.js, Python, and cURL. Pick a topic and start building.</p>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+        <a href="tutorial-ach-transfer.html" class="btn btn-amber">Start with: ACH Transfer →</a>
+        <a href="#tutorials" class="btn btn-outline">Browse All Tutorials</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHAT YOU'LL LEARN -->
+<section style="padding:2rem 0;background:var(--bg-card);border-bottom:1px solid var(--border);">
+  <div class="container">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2rem;">
+      <div style="display:flex;align-items:flex-start;gap:0.75rem;">
+        <span style="font-size:1.25rem;">📦</span>
+        <div><div style="font-weight:600;font-size:0.88rem;color:var(--text);">Working Code</div><div style="font-size:0.8rem;color:var(--text-3);">Real, copy-paste code snippets that actually run</div></div>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:0.75rem;">
+        <span style="font-size:1.25rem;">🔤</span>
+        <div><div style="font-weight:600;font-size:0.88rem;color:var(--text);">3 Languages</div><div style="font-size:0.8rem;color:var(--text-3);">Node.js, Python, and cURL for every code example</div></div>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:0.75rem;">
+        <span style="font-size:1.25rem;">🧪</span>
+        <div><div style="font-weight:600;font-size:0.88rem;color:var(--text);">Sandbox-first</div><div style="font-size:0.8rem;color:var(--text-3);">All tutorials run in sandbox — no real money moved</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TUTORIAL GRID -->
+<section style="padding:4rem 0;" id="tutorials">
+  <div class="container">
+    <p class="section-label">All Tutorials</p>
+    <h2 style="font-family:var(--font-display);font-size:1.75rem;font-weight:800;color:var(--text);letter-spacing:-0.02em;margin-bottom:2rem;">Pick a Tutorial</h2>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;">
+
+      <a href="tutorial-ach-transfer.html" class="tutorial-card">
+        <div class="tutorial-card-icon">⚡</div>
+        <div class="tutorial-card-title">Build Your First ACH Transfer</div>
+        <div class="tutorial-card-desc">Create bank accounts, initiate an ACH debit, understand pending and returned statuses, and handle the full lifecycle of a payment from initiation to settlement.</div>
+        <div class="tutorial-card-meta">
+          <span class="badge badge-amber">Beginner</span>
+          <span class="badge badge-gray">15 min</span>
+          <span class="badge badge-indigo">Node.js</span>
+          <span class="badge badge-indigo">Python</span>
+          <span class="badge badge-indigo">cURL</span>
+        </div>
+      </a>
+
+      <a href="tutorial-webhooks.html" class="tutorial-card">
+        <div class="tutorial-card-icon">🔄</div>
+        <div class="tutorial-card-title">Handle Webhook Retries Like a Pro</div>
+        <div class="tutorial-card-desc">Set up a webhook endpoint, verify HMAC-SHA256 signatures, implement idempotency to prevent double processing, and handle retry logic with exponential backoff.</div>
+        <div class="tutorial-card-meta">
+          <span class="badge badge-teal">Intermediate</span>
+          <span class="badge badge-gray">25 min</span>
+          <span class="badge badge-indigo">Node.js</span>
+          <span class="badge badge-indigo">Python</span>
+        </div>
+      </a>
+
+      <a href="tutorial-sandbox.html" class="tutorial-card">
+        <div class="tutorial-card-icon">🧪</div>
+        <div class="tutorial-card-title">Master Sandbox Testing with Return Codes</div>
+        <div class="tutorial-card-desc">Use test account numbers to trigger specific ACH return codes, build a coverage plan for your test suite, and understand how to verify your error-handling paths.</div>
+        <div class="tutorial-card-meta">
+          <span class="badge badge-amber">Beginner</span>
+          <span class="badge badge-gray">20 min</span>
+          <span class="badge badge-indigo">cURL</span>
+          <span class="badge badge-indigo">Node.js</span>
+        </div>
+      </a>
+
+      <a href="tutorial-auth.html" class="tutorial-card">
+        <div class="tutorial-card-icon">🔐</div>
+        <div class="tutorial-card-title">Authenticate Your API Integration Securely</div>
+        <div class="tutorial-card-desc">Understand the difference between test and live keys, store secrets safely using environment variables, rotate keys without downtime, and restrict key permissions.</div>
+        <div class="tutorial-card-meta">
+          <span class="badge badge-amber">Beginner</span>
+          <span class="badge badge-gray">10 min</span>
+          <span class="badge badge-indigo">All Languages</span>
+        </div>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand">Payments<span>·</span>Dev</div>
+      <p style="font-size:0.8rem;color:var(--text-3);line-height:1.7;margin-top:0.5rem;">Hands-on developer tutorials for Payments API integration. Written for developers by a technical writer with deep FinTech domain expertise — Sulagna Sasmal.</p>
+    </div>
+    <div>
+      <div class="footer-col-title">Tutorials</div>
+      <ul class="footer-links">
+        <li><a href="tutorial-ach-transfer.html">ACH Transfer</a></li>
+        <li><a href="tutorial-webhooks.html">Webhooks</a></li>
+        <li><a href="tutorial-sandbox.html">Sandbox Testing</a></li>
+        <li><a href="tutorial-auth.html">Authentication</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Portfolio</div>
+      <ul class="footer-links">
+        <li><a href="https://sulagnasasmal.github.io/doc-portal/">Doc-Portal ↗</a></li>
+        <li><a href="https://sulagnasasmal.com/">Portfolio ↗</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom"><span class="footer-copy">© 2025 Payments Dev Tutorials — Portfolio project by Sulagna Sasmal</span></div>
+</footer>
+
+<script src="assets/js/code-tabs.js"></script>
+</body>
+</html>

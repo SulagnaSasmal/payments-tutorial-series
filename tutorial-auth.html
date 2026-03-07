@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Authenticate Your API Integration — Developer Tutorial Series</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">Payments<span>·</span>Dev</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Tutorials</a>
+      <a href="tutorial-ach-transfer.html" class="nav-link">ACH Transfer</a>
+      <a href="tutorial-webhooks.html" class="nav-link">Webhooks</a>
+      <a href="tutorial-auth.html" class="nav-link active">Auth</a>
+    </div>
+  </div>
+</nav>
+
+<div class="tutorial-body">
+  <div class="breadcrumb">
+    <a href="index.html">Tutorials</a>
+    <span class="breadcrumb-sep">›</span>
+    <span>Authentication</span>
+  </div>
+
+  <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+    <span class="badge badge-amber">Beginner</span>
+    <span class="badge badge-gray">10 min</span>
+  </div>
+  <h1 style="font-family:var(--font-display);font-size:2rem;font-weight:800;color:var(--text);letter-spacing:-0.025em;line-height:1.15;margin-bottom:0.75rem;">Authenticate Your API Integration Securely</h1>
+  <p style="font-size:1rem;color:var(--text-3);margin-bottom:2rem;">API keys, environment variables, and key rotation — the secure integration foundation every developer needs before going live.</p>
+
+  <!-- KEY TYPES -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div><div class="step-title">Understanding API Key Types</div></div>
+    </div>
+    <div class="step-content">
+      <p>The Payments API uses two key types with different access scopes and security requirements:</p>
+      <table class="status-table">
+        <thead><tr><th>Key Type</th><th>Prefix</th><th>Access Level</th><th>Where to Use</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Secret key</td>
+            <td><code>sk_test_</code> / <code>sk_live_</code></td>
+            <td>Full API access — create transfers, manage accounts, read all data</td>
+            <td>Server-side only. Never in browser, mobile app, or version control.</td>
+          </tr>
+          <tr>
+            <td>Publishable key</td>
+            <td><code>pk_test_</code> / <code>pk_live_</code></td>
+            <td>Read-only client-side operations — tokenize account data for submission</td>
+            <td>Safe for client-side code. Cannot create transfers or read sensitive data.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout callout-warning">
+        <div class="callout-title">⚠ Secret key leaks are critical incidents</div>
+        <p>If your <code>sk_live_</code> key is exposed in a public repo, version control history, or application logs — rotate it immediately. A leaked secret key grants full access to create and cancel transfers on your account.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECURE STORAGE -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div><div class="step-title">Store Keys Securely with Environment Variables</div></div>
+    </div>
+    <div class="step-content">
+      <p>Never hardcode API keys in source code. Use environment variables and ensure your <code>.env</code> file is in <code>.gitignore</code> before making your first commit.</p>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+          <button class="code-tab" data-lang="curl">Shell / CI</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt">// .env — never commit this file</span>
+PAYMENTS_SECRET_KEY=sk_live_xxxxxxxxxxxxxxxx
+PAYMENTS_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxxxxx
+
+<span class="cmt">// .gitignore — add this line</span>
+.env
+
+<span class="cmt">// In your application</span>
+<span class="kw">require</span>(<span class="str">'dotenv'</span>).config();
+<span class="kw">const</span> apiKey = process.env.<span class="var">PAYMENTS_SECRET_KEY</span>;
+<span class="kw">if</span> (!apiKey) <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">'PAYMENTS_SECRET_KEY not set'</span>);</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># .env — never commit this file</span>
+PAYMENTS_SECRET_KEY=sk_live_xxxxxxxxxxxxxxxx
+PAYMENTS_WEBHOOK_SECRET=whsec_xxxxxxxxxxxxxxxx
+
+<span class="cmt"># .gitignore</span>
+.env
+
+<span class="cmt"># In your application</span>
+<span class="kw">import</span> os
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+
+load_dotenv()
+api_key = os.environ[<span class="str">"PAYMENTS_SECRET_KEY"</span>]  <span class="cmt"># raises if missing</span></pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># For CI/CD systems (GitHub Actions, etc.)
+# Set as repository secrets — never in YAML files:
+</span>
+<span class="cmt"># GitHub Actions example:
+# secrets.PAYMENTS_SECRET_KEY → injected as env var</span>
+
+env:
+  PAYMENTS_SECRET_KEY: ${{ secrets.PAYMENTS_SECRET_KEY }}
+
+<span class="cmt"># For AWS, use SSM Parameter Store or Secrets Manager:
+</span>aws ssm get-parameter \
+  --name /paymentsapi/secret-key \
+  --with-decryption \
+  --query Parameter.Value \
+  --output text</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY ROTATION -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div><div class="step-title">Rotate Keys Without Downtime</div></div>
+    </div>
+    <div class="step-content">
+      <p>Rotate API keys periodically or immediately after any suspected exposure. The safe rotation procedure avoids any downtime:</p>
+      <ol style="font-size:0.9rem;color:var(--text-2);padding-left:1.5rem;line-height:2;">
+        <li>Generate a new key in the PaymentsAPI dashboard — both old and new keys are now valid simultaneously.</li>
+        <li>Update your production servers/secrets manager with the new key.</li>
+        <li>Deploy the update and verify requests are succeeding with the new key.</li>
+        <li>Revoke the old key from the dashboard — it can no longer be used.</li>
+      </ol>
+      <div class="callout callout-tip">
+        <div class="callout-title">Best practice — key rotation schedule</div>
+        <p>Rotate your live secret key at minimum every 90 days, after any employee departure with key access, and immediately after any security incident. Automate rotation where possible using your cloud provider's secrets manager rotation feature.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="next-steps">
+    <div class="next-steps-title">You've completed the tutorial series!</div>
+    <div class="next-steps-grid">
+      <a href="tutorial-ach-transfer.html" class="next-steps-link">← ACH Transfer</a>
+      <a href="tutorial-webhooks.html" class="next-steps-link">← Webhooks</a>
+      <a href="tutorial-sandbox.html" class="next-steps-link">← Sandbox Testing</a>
+      <a href="index.html" class="next-steps-link">← All Tutorials</a>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div><div class="footer-brand">Payments<span>·</span>Dev</div></div>
+    <div>
+      <div class="footer-col-title">Tutorials</div>
+      <ul class="footer-links">
+        <li><a href="tutorial-ach-transfer.html">ACH Transfer</a></li>
+        <li><a href="tutorial-webhooks.html">Webhooks</a></li>
+        <li><a href="tutorial-sandbox.html">Sandbox Testing</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Portfolio</div>
+      <ul class="footer-links">
+        <li><a href="https://sulagnasasmal.github.io/doc-portal/">Doc-Portal ↗</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom"><span class="footer-copy">© 2025 Payments Dev Tutorials — Portfolio project by Sulagna Sasmal</span></div>
+</footer>
+
+<script src="assets/js/code-tabs.js"></script>
+</body>
+</html>

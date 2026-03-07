@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your First ACH Transfer — Developer Tutorial Series</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">Payments<span>·</span>Dev</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Tutorials</a>
+      <a href="tutorial-ach-transfer.html" class="nav-link active">ACH Transfer</a>
+      <a href="tutorial-webhooks.html" class="nav-link">Webhooks</a>
+      <a href="tutorial-sandbox.html" class="nav-link">Sandbox</a>
+    </div>
+  </div>
+</nav>
+
+<div class="tutorial-body">
+
+  <div class="breadcrumb">
+    <a href="index.html">Tutorials</a>
+    <span class="breadcrumb-sep">›</span>
+    <span>Build Your First ACH Transfer</span>
+  </div>
+
+  <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+    <span class="badge badge-amber">Beginner</span>
+    <span class="badge badge-gray">15 min</span>
+    <span class="badge badge-gray">Updated Feb 2025</span>
+  </div>
+
+  <h1 style="font-family:var(--font-display);font-size:2rem;font-weight:800;color:var(--text);letter-spacing:-0.025em;line-height:1.15;margin-bottom:0.75rem;">Build Your First ACH Transfer in 15 Minutes</h1>
+  <p style="font-size:1rem;color:var(--text-3);margin-bottom:2rem;max-width:660px;">Create a bank account, initiate an ACH transfer, handle the response, and test your error handling — all in the sandbox. By the end, you'll have a working end-to-end payment flow.</p>
+
+  <!-- PROGRESS STEPS -->
+  <div class="progress-steps">
+    <div class="progress-step"><div class="step-dot active">1</div><span class="step-label active">Install &amp; Auth</span></div>
+    <div class="step-connector"></div>
+    <div class="progress-step"><div class="step-dot">2</div><span class="step-label">Bank Account</span></div>
+    <div class="step-connector"></div>
+    <div class="progress-step"><div class="step-dot">3</div><span class="step-label">Create Transfer</span></div>
+    <div class="step-connector"></div>
+    <div class="progress-step"><div class="step-dot">4</div><span class="step-label">Handle Response</span></div>
+    <div class="step-connector"></div>
+    <div class="progress-step"><div class="step-dot">5</div><span class="step-label">Test in Sandbox</span></div>
+  </div>
+
+  <!-- PREREQUISITES -->
+  <div class="prereqs">
+    <div class="prereqs-title">Prerequisites</div>
+    <ul>
+      <li>A sandbox API key — get one at sandbox.paymentsapi.io (free, no credit card)</li>
+      <li>Node.js 18+ <em>or</em> Python 3.9+ installed</li>
+      <li>A terminal / command line</li>
+    </ul>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">Install the SDK &amp; Set Up Authentication</div>
+        <div class="step-time">~3 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>Install the SDK for your language and configure it with your sandbox API key. Never hardcode credentials — use environment variables.</p>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+          <button class="code-tab" data-lang="curl">cURL</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># Install the SDK</span>
+npm install @paymentsapi/node-sdk dotenv
+
+<span class="cmt"># .env file (add to .gitignore!)</span>
+PAYMENTS_API_KEY=sk_test_[your_secret_key_here]
+PAYMENTS_BASE_URL=https://api.sandbox.paymentsapi.io</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># Install the SDK</span>
+pip install paymentsapi python-dotenv
+
+<span class="cmt"># .env file (add to .gitignore!)</span>
+PAYMENTS_API_KEY=sk_test_[your_secret_key_here]
+PAYMENTS_BASE_URL=https://api.sandbox.paymentsapi.io</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># Export to shell (or use direnv / .envrc)</span>
+export PAYMENTS_API_KEY=sk_test_[your_secret_key_here]
+
+<span class="cmt"># Test your key — should return your account info</span>
+curl -H "Authorization: Bearer $PAYMENTS_API_KEY" \
+     https://api.sandbox.paymentsapi.io/v1/account</pre>
+        </div>
+      </div>
+
+      <div class="code-tabs-wrap" style="margin-top:1rem;">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+          <button class="code-tab" data-lang="curl">cURL</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt">// client.js — reusable SDK instance</span>
+<span class="kw">require</span>(<span class="str">'dotenv'</span>).config();
+<span class="kw">const</span> <span class="var">PaymentsAPI</span> = <span class="kw">require</span>(<span class="str">'@paymentsapi/node-sdk'</span>);
+
+<span class="kw">const</span> <span class="var">client</span> = <span class="kw">new</span> <span class="fn">PaymentsAPI</span>({
+  apiKey: process.env.<span class="var">PAYMENTS_API_KEY</span>,
+  baseUrl: process.env.<span class="var">PAYMENTS_BASE_URL</span>
+});
+
+module.exports = <span class="var">client</span>;</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># client.py — reusable SDK instance</span>
+<span class="kw">import</span> os
+<span class="kw">from</span> dotenv <span class="kw">import</span> load_dotenv
+<span class="kw">from</span> paymentsapi <span class="kw">import</span> PaymentsAPI
+
+load_dotenv()
+
+client = <span class="fn">PaymentsAPI</span>(
+    api_key=os.environ[<span class="str">"PAYMENTS_API_KEY"</span>],
+    base_url=os.environ[<span class="str">"PAYMENTS_BASE_URL"</span>]
+)</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># No setup needed for cURL — just use the env var in requests:
+# Authorization: Bearer $PAYMENTS_API_KEY
+
+# Verify your key works:
+</span>curl -s \
+  -H <span class="str">"Authorization: Bearer $PAYMENTS_API_KEY"</span> \
+  https://api.sandbox.paymentsapi.io/v1/account | jq .</pre>
+        </div>
+      </div>
+
+      <div class="callout callout-warning">
+        <div class="callout-title">⚠ Never commit API keys to Git</div>
+        <p>Add <code>.env</code> to your <code>.gitignore</code> before making your first commit. A secret key leaked to a public repo should be considered compromised — rotate it immediately.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">Create a Bank Account (Source)</div>
+        <div class="step-time">~3 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>Before initiating a transfer, you need to create a <strong>bank account object</strong> that represents the source (debit from) account. In the sandbox, any routing number and account number combination is accepted.</p>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+          <button class="code-tab" data-lang="curl">cURL</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">const</span> <span class="var">client</span> = <span class="kw">require</span>(<span class="str">'./client'</span>);
+
+<span class="kw">async function</span> <span class="fn">createBankAccount</span>() {
+  <span class="kw">const</span> <span class="var">account</span> = <span class="kw">await</span> client.bankAccounts.<span class="fn">create</span>({
+    account_type:   <span class="str">'checking'</span>,
+    routing_number: <span class="str">'021000021'</span>,  <span class="cmt">// JPMorgan test routing</span>
+    account_number: <span class="str">'000123456789'</span>,
+    owner: {
+      name:  <span class="str">'Alice Testuser'</span>,
+      email: <span class="str">'alice@example.com'</span>
+    }
+  });
+
+  console.log(<span class="str">'Created account:'</span>, account.id);
+  <span class="cmt">// → acc_test_a1b2c3d4e5f6g7h8</span>
+  <span class="kw">return</span> account;
+}
+
+<span class="fn">createBankAccount</span>();</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">from</span> client <span class="kw">import</span> client
+
+<span class="kw">def</span> <span class="fn">create_bank_account</span>():
+    account = client.bank_accounts.<span class="fn">create</span>(
+        account_type=<span class="str">"checking"</span>,
+        routing_number=<span class="str">"021000021"</span>,
+        account_number=<span class="str">"000123456789"</span>,
+        owner={
+            <span class="str">"name"</span>:  <span class="str">"Alice Testuser"</span>,
+            <span class="str">"email"</span>: <span class="str">"alice@example.com"</span>
+        }
+    )
+    print(<span class="str">f"Created account: {account['id']}"</span>)
+    <span class="kw">return</span> account
+
+<span class="fn">create_bank_account</span>()</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block">curl -X POST \
+  -H <span class="str">"Authorization: Bearer $PAYMENTS_API_KEY"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d <span class="str">'{
+    "account_type":   "checking",
+    "routing_number": "021000021",
+    "account_number": "000123456789",
+    "owner": {
+      "name":  "Alice Testuser",
+      "email": "alice@example.com"
+    }
+  }'</span> \
+  https://api.sandbox.paymentsapi.io/v1/bank-accounts</pre>
+        </div>
+      </div>
+
+      <p>The API returns a bank account object. Save the <code>id</code> — you'll need it in the next step.</p>
+      <div class="response-block">
+<span style="color:#546e7a;">// Response</span>
+{
+  <span style="color:#82aaff;">"id"</span>:             <span style="color:#c3e88d;">"acc_test_a1b2c3d4e5f6"</span>,
+  <span style="color:#82aaff;">"object"</span>:         <span style="color:#c3e88d;">"bank_account"</span>,
+  <span style="color:#82aaff;">"status"</span>:         <span style="color:#c3e88d;">"active"</span>,
+  <span style="color:#82aaff;">"account_type"</span>:   <span style="color:#c3e88d;">"checking"</span>,
+  <span style="color:#82aaff;">"routing_number"</span>: <span style="color:#c3e88d;">"021000021"</span>,
+  <span style="color:#82aaff;">"last4"</span>:          <span style="color:#c3e88d;">"6789"</span>,
+  <span style="color:#82aaff;">"owner_name"</span>:     <span style="color:#c3e88d;">"Alice Testuser"</span>,
+  <span style="color:#82aaff;">"created_at"</span>:     <span style="color:#c3e88d;">"2025-02-10T14:30:00Z"</span>
+}</div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div>
+        <div class="step-title">Initiate the ACH Transfer</div>
+        <div class="step-time">~4 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>With a bank account object created, you can now initiate an ACH transfer. Use the bank account ID as the <code>source</code>. The <code>idempotency_key</code> is your unique request identifier — if the request is retried, the API won't create a duplicate transfer for the same key.</p>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+          <button class="code-tab" data-lang="curl">cURL</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">const</span> <span class="var">{ randomUUID }</span> = <span class="kw">require</span>(<span class="str">'crypto'</span>);
+<span class="kw">const</span> <span class="var">client</span> = <span class="kw">require</span>(<span class="str">'./client'</span>);
+
+<span class="kw">async function</span> <span class="fn">createTransfer</span>(sourceAccountId) {
+  <span class="kw">const</span> <span class="var">transfer</span> = <span class="kw">await</span> client.transfers.<span class="fn">create</span>({
+    amount:          <span class="num">5000</span>,            <span class="cmt">// $50.00 in cents</span>
+    currency:        <span class="str">'USD'</span>,
+    direction:       <span class="str">'debit'</span>,          <span class="cmt">// pull from source</span>
+    source:          sourceAccountId,
+    description:     <span class="str">'Invoice #1042 — SaaS subscription'</span>,
+    statement_descr: <span class="str">'MYCOMPANY BILL'</span>,  <span class="cmt">// appears on bank statement</span>
+    idempotency_key: <span class="fn">randomUUID</span>()      <span class="cmt">// unique per request</span>
+  });
+
+  console.log(<span class="str">'Transfer created:'</span>, transfer.id, <span class="str">'Status:'</span>, transfer.status);
+  <span class="kw">return</span> transfer;
+}
+
+<span class="fn">createTransfer</span>(<span class="str">'acc_test_a1b2c3d4e5f6'</span>);</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">import</span> uuid
+<span class="kw">from</span> client <span class="kw">import</span> client
+
+<span class="kw">def</span> <span class="fn">create_transfer</span>(source_account_id):
+    transfer = client.transfers.<span class="fn">create</span>(
+        amount=<span class="num">5000</span>,
+        currency=<span class="str">"USD"</span>,
+        direction=<span class="str">"debit"</span>,
+        source=source_account_id,
+        description=<span class="str">"Invoice #1042 — SaaS subscription"</span>,
+        statement_descr=<span class="str">"MYCOMPANY BILL"</span>,
+        idempotency_key=str(uuid.<span class="fn">uuid4</span>())
+    )
+    print(<span class="str">f"Transfer: {transfer['id']} — Status: {transfer['status']}"</span>)
+    <span class="kw">return</span> transfer
+
+<span class="fn">create_transfer</span>(<span class="str">"acc_test_a1b2c3d4e5f6"</span>)</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block">curl -X POST \
+  -H <span class="str">"Authorization: Bearer $PAYMENTS_API_KEY"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -H <span class="str">"Idempotency-Key: $(uuidgen)"</span> \
+  -d <span class="str">'{
+    "amount":          5000,
+    "currency":        "USD",
+    "direction":       "debit",
+    "source":          "acc_test_a1b2c3d4e5f6",
+    "description":     "Invoice #1042",
+    "statement_descr": "MYCOMPANY BILL"
+  }'</span> \
+  https://api.sandbox.paymentsapi.io/v1/transfers</pre>
+        </div>
+      </div>
+
+      <p>The created transfer will have <code>status: "pending"</code> — this is expected. ACH transfers are not real-time; they go through overnight batch processing.</p>
+      <div class="response-block">
+{
+  <span style="color:#82aaff;">"id"</span>:                 <span style="color:#c3e88d;">"txn_test_1a2b3c4d5e6f7g8"</span>,
+  <span style="color:#82aaff;">"object"</span>:             <span style="color:#c3e88d;">"transfer"</span>,
+  <span style="color:#82aaff;">"status"</span>:             <span style="color:#c3e88d;">"pending"</span>,
+  <span style="color:#82aaff;">"amount"</span>:             <span style="color:#f78c6c;">5000</span>,
+  <span style="color:#82aaff;">"currency"</span>:           <span style="color:#c3e88d;">"USD"</span>,
+  <span style="color:#82aaff;">"direction"</span>:          <span style="color:#c3e88d;">"debit"</span>,
+  <span style="color:#82aaff;">"source"</span>:             <span style="color:#c3e88d;">"acc_test_a1b2c3d4e5f6"</span>,
+  <span style="color:#82aaff;">"description"</span>:        <span style="color:#c3e88d;">"Invoice #1042 — SaaS subscription"</span>,
+  <span style="color:#82aaff;">"statement_descr"</span>:    <span style="color:#c3e88d;">"MYCOMPANY BILL"</span>,
+  <span style="color:#82aaff;">"idempotency_key"</span>:    <span style="color:#c3e88d;">"a0b1c2d3-e4f5-6789-abcd-ef0123456789"</span>,
+  <span style="color:#82aaff;">"created_at"</span>:         <span style="color:#c3e88d;">"2025-02-10T14:32:00Z"</span>,
+  <span style="color:#82aaff;">"estimated_settlement"</span>: <span style="color:#c3e88d;">"2025-02-11T00:00:00Z"</span>   <span style="color:#546e7a;">// T+1</span>
+}</div>
+    </div>
+  </div>
+
+  <!-- STEP 4 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div>
+        <div class="step-title">Understand and Handle Transfer Statuses</div>
+        <div class="step-time">~3 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>ACH transfers move through several statuses over their lifecycle. Your integration must handle all of them — especially <code>returned</code>, which can arrive 2–5 business days after the initial debit.</p>
+
+      <table class="status-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Meaning</th>
+            <th>What Your Code Should Do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="status-cell-code" style="color:var(--amber);">pending</span></td>
+            <td>Transfer accepted, awaiting next ACH batch window</td>
+            <td>Store the transfer ID; set up webhook to receive updates</td>
+          </tr>
+          <tr>
+            <td><span class="status-cell-code" style="color:var(--indigo);">processing</span></td>
+            <td>Transfer submitted to NACHA batch</td>
+            <td>No action; continue waiting for final status</td>
+          </tr>
+          <tr>
+            <td><span class="status-cell-code" style="color:var(--teal);">completed</span></td>
+            <td>Funds settled — transfer is final</td>
+            <td>Mark invoice paid, trigger fulfillment, send receipt</td>
+          </tr>
+          <tr>
+            <td><span class="status-cell-code" style="color:var(--red);">returned</span></td>
+            <td>Receiving bank rejected the debit (see return code)</td>
+            <td>Notify customer, check <code>return_code</code>, attempt retry or invoice manually</td>
+          </tr>
+          <tr>
+            <td><span class="status-cell-code" style="color:var(--red);">failed</span></td>
+            <td>Transfer could not be initiated (invalid account, bad routing)</td>
+            <td>Surface error to user — prompt them to verify bank account details</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+          <button class="code-tab" data-lang="curl">cURL</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">async function</span> <span class="fn">handleTransferStatus</span>(transferId) {
+  <span class="kw">const</span> <span class="var">transfer</span> = <span class="kw">await</span> client.transfers.<span class="fn">retrieve</span>(transferId);
+
+  <span class="kw">switch</span> (transfer.status) {
+    <span class="kw">case</span> <span class="str">'completed'</span>:
+      <span class="kw">await</span> <span class="fn">markInvoicePaid</span>(transfer.description);
+      <span class="kw">break</span>;
+
+    <span class="kw">case</span> <span class="str">'returned'</span>:
+      <span class="var">console</span>.<span class="fn">warn</span>(<span class="str">`Return code: ${transfer.return_code}`</span>);
+      <span class="cmt">// R01 = insufficient funds, R02 = closed account, etc.</span>
+      <span class="kw">await</span> <span class="fn">notifyCustomer</span>(transfer.owner_email, transfer.return_code);
+      <span class="kw">break</span>;
+
+    <span class="kw">case</span> <span class="str">'failed'</span>:
+      <span class="kw">throw new</span> <span class="fn">Error</span>(<span class="str">`Transfer failed: ${transfer.failure_reason}`</span>);
+
+    <span class="kw">default</span>:
+      console.log(<span class="str">`Transfer ${transfer.id}: ${transfer.status}`</span>);
+  }
+}</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">def</span> <span class="fn">handle_transfer_status</span>(transfer_id):
+    transfer = client.transfers.<span class="fn">retrieve</span>(transfer_id)
+
+    status = transfer[<span class="str">"status"</span>]
+
+    <span class="kw">if</span> status == <span class="str">"completed"</span>:
+        <span class="fn">mark_invoice_paid</span>(transfer[<span class="str">"description"</span>])
+
+    <span class="kw">elif</span> status == <span class="str">"returned"</span>:
+        return_code = transfer.get(<span class="str">"return_code"</span>)
+        print(<span class="str">f"Returned: {return_code}"</span>)
+        <span class="fn">notify_customer</span>(transfer[<span class="str">"owner_email"</span>], return_code)
+
+    <span class="kw">elif</span> status == <span class="str">"failed"</span>:
+        <span class="kw">raise</span> <span class="fn">Exception</span>(
+            <span class="str">f"Transfer failed: {transfer['failure_reason']}"</span>
+        )</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># Retrieve transfer by ID</span>
+curl -H <span class="str">"Authorization: Bearer $PAYMENTS_API_KEY"</span> \
+     https://api.sandbox.paymentsapi.io/v1/transfers/txn_test_1a2b3c</pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div>
+        <div class="step-title">Test Error Scenarios in Sandbox</div>
+        <div class="step-time">~2 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>The sandbox uses special account number suffixes to trigger specific return codes. Test your error handling by creating bank accounts with these trigger numbers:</p>
+
+      <table class="status-table">
+        <thead>
+          <tr>
+            <th>Account Number</th>
+            <th>Triggered Return Code</th>
+            <th>Scenario</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>000000000001</code></td>
+            <td><span class="rc-code">R01</span> — Insufficient Funds</td>
+            <td>Customer's account has insufficient funds</td>
+          </tr>
+          <tr>
+            <td><code>000000000002</code></td>
+            <td><span class="rc-code">R02</span> — Bank Account Closed</td>
+            <td>Account closed at receiving bank</td>
+          </tr>
+          <tr>
+            <td><code>000000000003</code></td>
+            <td><span class="rc-code">R03</span> — No Account / Cannot Locate</td>
+            <td>Routing/account mismatch</td>
+          </tr>
+          <tr>
+            <td><code>000000000004</code></td>
+            <td><span class="rc-code">R04</span> — Invalid Account Number</td>
+            <td>Account number fails routing validation</td>
+          </tr>
+          <tr>
+            <td><code>000000000010</code></td>
+            <td><span class="rc-code">R10</span> — Customer Advises Not Authorized</td>
+            <td>Customer disputes the debit authorization</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-tip">
+        <div class="callout-title">Tip — Test at least R01 and R10</div>
+        <p>R01 (insufficient funds) and R10 (unauthorized) are the two most common return codes in production. Make sure your code handles both — they require different customer communication flows.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEXT STEPS -->
+  <div class="next-steps">
+    <div class="next-steps-title">What's Next?</div>
+    <div class="next-steps-grid">
+      <a href="tutorial-webhooks.html" class="next-steps-link">→ Handle Webhook Retries</a>
+      <a href="tutorial-sandbox.html" class="next-steps-link">→ Master Sandbox Testing</a>
+      <a href="tutorial-auth.html" class="next-steps-link">→ Secure Your Integration</a>
+      <a href="index.html" class="next-steps-link">← All Tutorials</a>
+    </div>
+  </div>
+
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div><div class="footer-brand">Payments<span>·</span>Dev</div></div>
+    <div>
+      <div class="footer-col-title">Tutorials</div>
+      <ul class="footer-links">
+        <li><a href="tutorial-webhooks.html">Webhooks →</a></li>
+        <li><a href="tutorial-sandbox.html">Sandbox Testing →</a></li>
+        <li><a href="tutorial-auth.html">Authentication →</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Portfolio</div>
+      <ul class="footer-links">
+        <li><a href="https://sulagnasasmal.github.io/doc-portal/">Doc-Portal ↗</a></li>
+        <li><a href="index.html">← All Tutorials</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom"><span class="footer-copy">© 2025 Payments Dev Tutorials — Portfolio project by Sulagna Sasmal</span></div>
+</footer>
+
+<script src="assets/js/code-tabs.js"></script>
+</body>
+</html>

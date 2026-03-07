@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handle Webhook Retries Like a Pro — Developer Tutorial Series</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="index.html" class="nav-brand">Payments<span>·</span>Dev</a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Tutorials</a>
+      <a href="tutorial-ach-transfer.html" class="nav-link">ACH Transfer</a>
+      <a href="tutorial-webhooks.html" class="nav-link active">Webhooks</a>
+      <a href="tutorial-sandbox.html" class="nav-link">Sandbox</a>
+    </div>
+  </div>
+</nav>
+
+<div class="tutorial-body">
+  <div class="breadcrumb">
+    <a href="index.html">Tutorials</a>
+    <span class="breadcrumb-sep">›</span>
+    <span>Handle Webhook Retries</span>
+  </div>
+
+  <div style="display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;">
+    <span class="badge badge-teal">Intermediate</span>
+    <span class="badge badge-gray">25 min</span>
+  </div>
+  <h1 style="font-family:var(--font-display);font-size:2rem;font-weight:800;color:var(--text);letter-spacing:-0.025em;line-height:1.15;margin-bottom:0.75rem;">Handle Webhook Retries Like a Pro</h1>
+  <p style="font-size:1rem;color:var(--text-3);margin-bottom:2rem;">Set up a webhook endpoint, verify signatures, implement idempotency, and handle retry logic. Required reading before going to production.</p>
+
+  <div class="prereqs">
+    <div class="prereqs-title">Prerequisites</div>
+    <ul>
+      <li>Completed the <a href="tutorial-ach-transfer.html" style="color:var(--amber);">ACH Transfer tutorial</a></li>
+      <li>A publicly reachable server endpoint, or use ngrok for local development</li>
+      <li>Node.js 18+ or Python 3.9+ with a web framework (Express.js or Flask)</li>
+    </ul>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">Set Up Your Webhook Endpoint</div>
+        <div class="step-time">~5 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>Create an HTTP endpoint that accepts POST requests at a path like <code>/webhooks/payments</code>. Register this URL in your PaymentsAPI dashboard under Settings → Webhooks → Add Endpoint.</p>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js (Express)</button>
+          <button class="code-tab" data-lang="python">Python (Flask)</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">const</span> <span class="var">express</span> = <span class="kw">require</span>(<span class="str">'express'</span>);
+<span class="kw">const</span> <span class="var">app</span> = <span class="fn">express</span>();
+
+<span class="cmt">// Important: use raw body parser for webhook signature verification</span>
+app.<span class="fn">post</span>(<span class="str">'/webhooks/payments'</span>,
+  express.<span class="fn">raw</span>({ type: <span class="str">'application/json'</span> }),
+  <span class="kw">async</span> (req, res) => {
+    <span class="cmt">// 1. Verify signature (see Step 2)</span>
+    <span class="cmt">// 2. Parse event</span>
+    <span class="cmt">// 3. Handle event type</span>
+    res.<span class="fn">status</span>(<span class="num">200</span>).<span class="fn">json</span>({ received: <span class="str">true</span> });
+  }
+);
+
+app.<span class="fn">listen</span>(<span class="num">3000</span>);</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">from</span> flask <span class="kw">import</span> Flask, request, jsonify
+
+app = <span class="fn">Flask</span>(__name__)
+
+@app.<span class="fn">route</span>(<span class="str">'/webhooks/payments'</span>, methods=[<span class="str">'POST'</span>])
+<span class="kw">def</span> <span class="fn">webhook</span>():
+    payload = request.get_data()  <span class="cmt"># raw bytes for signature</span>
+    <span class="cmt"># 1. Verify signature (see Step 2)</span>
+    <span class="cmt"># 2. Parse and handle event</span>
+    <span class="kw">return</span> <span class="fn">jsonify</span>({<span class="str">"received"</span>: <span class="kw">True</span>}), <span class="num">200</span>
+
+<span class="kw">if</span> __name__ == <span class="str">'__main__'</span>:
+    app.<span class="fn">run</span>(port=<span class="num">3000</span>)</pre>
+        </div>
+      </div>
+
+      <div class="callout callout-warning">
+        <div class="callout-title">⚡ Always return 200 immediately</div>
+        <p>Return HTTP 200 as soon as you receive the webhook — before doing any database writes or external calls. The Payments API won't retry a webhook if it gets a 200, but it will if your endpoint times out. Move processing to a background job or queue.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">Verify Webhook Signatures (HMAC-SHA256)</div>
+        <div class="step-time">~5 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>Every webhook request includes a <code>PaymentsAPI-Signature</code> header containing an HMAC-SHA256 hash of the raw request body, signed with your webhook secret. Always verify this before processing — otherwise anyone can POST fake events to your endpoint.</p>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">const</span> <span class="var">crypto</span> = <span class="kw">require</span>(<span class="str">'crypto'</span>);
+
+<span class="kw">function</span> <span class="fn">verifySignature</span>(rawBody, signatureHeader, secret) {
+  <span class="kw">const</span> <span class="var">expected</span> = crypto
+    .<span class="fn">createHmac</span>(<span class="str">'sha256'</span>, secret)
+    .<span class="fn">update</span>(rawBody)
+    .<span class="fn">digest</span>(<span class="str">'hex'</span>);
+
+  <span class="kw">const</span> <span class="var">actual</span> = signatureHeader.replace(<span class="str">'sha256='</span>, <span class="str">''</span>);
+
+  <span class="cmt">// Use timingSafeEqual to prevent timing attacks</span>
+  <span class="kw">const</span> <span class="var">expectedBuf</span> = Buffer.<span class="fn">from</span>(expected, <span class="str">'hex'</span>);
+  <span class="kw">const</span> <span class="var">actualBuf</span>   = Buffer.<span class="fn">from</span>(actual,   <span class="str">'hex'</span>);
+
+  <span class="kw">if</span> (expectedBuf.length !== actualBuf.length) <span class="kw">return false</span>;
+  <span class="kw">return</span> crypto.<span class="fn">timingSafeEqual</span>(expectedBuf, actualBuf);
+}
+
+<span class="cmt">// In your route handler:</span>
+<span class="kw">const</span> <span class="var">sig</span> = req.headers[<span class="str">'paymentsapi-signature'</span>];
+<span class="kw">if</span> (!<span class="fn">verifySignature</span>(req.body, sig, process.env.WEBHOOK_SECRET)) {
+  <span class="kw">return</span> res.<span class="fn">status</span>(<span class="num">401</span>).<span class="fn">json</span>({ error: <span class="str">'Invalid signature'</span> });
+}</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="kw">import</span> hashlib, hmac, os
+
+<span class="kw">def</span> <span class="fn">verify_signature</span>(raw_body, signature_header):
+    secret = os.environ[<span class="str">"WEBHOOK_SECRET"</span>].encode()
+    expected = hmac.<span class="fn">new</span>(
+        secret,
+        raw_body,
+        hashlib.sha256
+    ).hexdigest()
+
+    actual = signature_header.<span class="fn">removeprefix</span>(<span class="str">"sha256="</span>)
+
+    <span class="cmt"># compare_digest prevents timing attacks</span>
+    <span class="kw">return</span> hmac.<span class="fn">compare_digest</span>(expected, actual)
+
+<span class="cmt"># In your route:</span>
+sig = request.headers.get(<span class="str">"PaymentsAPI-Signature"</span>)
+<span class="kw">if not</span> <span class="fn">verify_signature</span>(payload, sig):
+    <span class="kw">return</span> <span class="fn">jsonify</span>({<span class="str">"error"</span>: <span class="str">"Invalid signature"</span>}), <span class="num">401</span></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="tutorial-step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div>
+        <div class="step-title">Implement Idempotency (Prevent Duplicate Processing)</div>
+        <div class="step-time">~5 minutes</div>
+      </div>
+    </div>
+    <div class="step-content">
+      <p>The Payments API retries webhook delivery up to 5 times with exponential backoff if your endpoint returns a non-200 or times out. This means you may receive the same event multiple times. Your handler must be <strong>idempotent</strong> — processing the same event twice must produce the same outcome as processing it once.</p>
+
+      <div class="code-tabs-wrap">
+        <div class="code-tabs-header">
+          <button class="code-tab" data-lang="node">Node.js</button>
+          <button class="code-tab" data-lang="python">Python</button>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt">// Simple in-memory dedup (use Redis or DB in production)</span>
+<span class="kw">const</span> <span class="var">processedEvents</span> = <span class="kw">new</span> <span class="fn">Set</span>();
+
+<span class="kw">async function</span> <span class="fn">handleWebhookEvent</span>(event) {
+  <span class="kw">const</span> <span class="var">eventId</span> = event.id;
+
+  <span class="kw">if</span> (processedEvents.<span class="fn">has</span>(eventId)) {
+    console.log(<span class="str">`Skipping duplicate event: ${eventId}`</span>);
+    <span class="kw">return</span>;  <span class="cmt">// already processed — do nothing</span>
+  }
+
+  <span class="cmt">// Mark processing BEFORE doing work</span>
+  processedEvents.<span class="fn">add</span>(eventId);
+
+  <span class="kw">switch</span> (event.type) {
+    <span class="kw">case</span> <span class="str">'transfer.completed'</span>:
+      <span class="kw">await</span> <span class="fn">handleTransferCompleted</span>(event.data);
+      <span class="kw">break</span>;
+    <span class="kw">case</span> <span class="str">'transfer.returned'</span>:
+      <span class="kw">await</span> <span class="fn">handleTransferReturned</span>(event.data);
+      <span class="kw">break</span>;
+    <span class="kw">default</span>:
+      console.log(<span class="str">`Unhandled event type: ${event.type}`</span>);
+  }
+}</pre>
+        </div>
+        <div class="code-tab-content">
+          <pre class="code-block"><span class="cmt"># Simple in-memory dedup (use Redis or DB in production)</span>
+processed_events = <span class="fn">set</span>()
+
+<span class="kw">def</span> <span class="fn">handle_webhook_event</span>(event):
+    event_id = event[<span class="str">"id"</span>]
+
+    <span class="kw">if</span> event_id <span class="kw">in</span> processed_events:
+        print(<span class="str">f"Duplicate event: {event_id} — skipping"</span>)
+        <span class="kw">return</span>
+
+    processed_events.<span class="fn">add</span>(event_id)
+
+    event_type = event[<span class="str">"type"</span>]
+    <span class="kw">if</span> event_type == <span class="str">"transfer.completed"</span>:
+        <span class="fn">handle_transfer_completed</span>(event[<span class="str">"data"</span>])
+    <span class="kw">elif</span> event_type == <span class="str">"transfer.returned"</span>:
+        <span class="fn">handle_transfer_returned</span>(event[<span class="str">"data"</span>])</pre>
+        </div>
+      </div>
+
+      <div class="callout callout-note">
+        <div class="callout-title">Production Note</div>
+        <p>In production, store processed event IDs in a database or Redis with a TTL of 7 days (the maximum retry window). An in-memory set is fine for development but will reset on every server restart.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEXT STEPS -->
+  <div class="next-steps">
+    <div class="next-steps-title">Next Steps</div>
+    <div class="next-steps-grid">
+      <a href="tutorial-ach-transfer.html" class="next-steps-link">← ACH Transfer</a>
+      <a href="tutorial-sandbox.html" class="next-steps-link">→ Sandbox Testing</a>
+      <a href="tutorial-auth.html" class="next-steps-link">→ Authentication</a>
+      <a href="index.html" class="next-steps-link">← All Tutorials</a>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div><div class="footer-brand">Payments<span>·</span>Dev</div></div>
+    <div>
+      <div class="footer-col-title">Tutorials</div>
+      <ul class="footer-links">
+        <li><a href="tutorial-ach-transfer.html">ACH Transfer</a></li>
+        <li><a href="tutorial-sandbox.html">Sandbox Testing</a></li>
+        <li><a href="tutorial-auth.html">Authentication</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">Portfolio</div>
+      <ul class="footer-links">
+        <li><a href="https://sulagnasasmal.github.io/doc-portal/">Doc-Portal ↗</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom"><span class="footer-copy">© 2025 Payments Dev Tutorials — Portfolio project by Sulagna Sasmal</span></div>
+</footer>
+
+<script src="assets/js/code-tabs.js"></script>
+</body>
+</html>
